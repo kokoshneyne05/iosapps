@@ -12,6 +12,7 @@ jobs:
     runs-on: xcode-27
     timeout-minutes: 30
     outputs:
+      artifact: BLUR-${{ github.run_number }}-${{ github.run_attempt }}
       xcode: ${{ steps.tools.outputs.xcode }}
       sdk: ${{ steps.tools.outputs.sdk }}
       sha: ${{ steps.package.outputs.sha }}
@@ -61,8 +62,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
-          pattern: BLUR-${{ github.run_number }}-*
-          merge-multiple: false
+          name: ${{ needs.build.outputs.artifact }}
           path: artifacts
       - name: Publish verified files
         env:
@@ -74,8 +74,7 @@ jobs:
           SIZE: ${{ needs.build.outputs.size }}
         run: |
           set -euo pipefail
-          directory=$(find artifacts -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
-          cd "${directory:?}"
+          cd artifacts
           sha256sum -c BLUR.ipa.sha256
           echo "$SHA  BLUR.ipa" | sha256sum -c -
           test "$(stat -c %s BLUR.ipa)" = "$SIZE"
